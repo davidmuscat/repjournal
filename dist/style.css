@@ -1,0 +1,65 @@
+:root{color-scheme:light;--paper:#f3f5ef;--ink:#152c24;--muted:#4e6157;--line:#d1dacf;--accent:#caef79;--white:#fff; font-family:system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer;color:inherit}button,input,summary,a{-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #42734b;outline-offset:3px}button{border:1px solid var(--line);background:white;border-radius:5px;min-height:50px;padding:.65rem 1rem;font-weight:650}input{display:block;border:1px solid #aab9af;border-radius:8px;min-height:44px;padding:.45rem .55rem;background:#fff;color:var(--ink);min-width:0;width:100%}input::placeholder{color:#5c6f63}h1,h2,h3,p{margin:0}h2{font-size:1.5rem;letter-spacing:-.035em}h3{font-size:1rem}.shell{width:min(100% - 2rem,740px);margin-inline:auto}.masthead{background:var(--ink);color:white}.mast-inner{display:flex;justify-content:space-between;align-items:center;min-height:62px;gap:10px}.brand{font-weight:850;letter-spacing:.05em;color:inherit;text-decoration:none;font-size:.9rem}.brand span{color:var(--accent);margin-right:.3rem}.hero{padding:2rem 0 1.4rem}.eyebrow{font-weight:750;letter-spacing:.1em;font-size:.75rem;color:var(--muted)}h1{font-size:clamp(3.1rem,10vw,5.4rem);line-height:1.05;letter-spacing:-.085em;margin:.2rem 0 .4rem}h1 span{color:#57821c}.hint,.plan p,.empty{color:var(--muted);line-height:1.5}.navigation{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin-bottom:1.4rem;gap:.5rem}.navigation button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted)}.navigation button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}.form-head,.week-head{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-top:1.3rem}.workout-date{font-size:.875rem;color:var(--muted);text-align:right}.workout-date time{display:block;color:var(--ink);font-weight:650}.hint{font-size:.875rem;margin:.8rem 0}.exercise,.plan,.history-card{background:white;border:1px solid var(--line);border-radius:13px;padding:.85rem;margin:.6rem 0}.exercise legend{padding:0}.exercise h3{margin-bottom:.15rem}.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}.set{min-width:0;display:grid;gap:.32rem}.set>span{font-size:.875rem;font-weight:700}.actions{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;justify-content:flex-end;gap:.5rem;padding:.75rem 0 calc(.75rem + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);font-weight:650;font-size:.875rem}.primary{background:var(--ink);color:white;border-color:var(--ink);min-width:140px}summary{cursor:pointer;font-weight:650;color:var(--ink)}li+li{margin-top:.35rem}.week-nav{display:flex;gap:.35rem}.week-nav button{font-size:1.4rem;min-width:50px;padding:0}.stats{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin:.9rem 0}.stats div{background:var(--ink);color:#fff;border-radius:12px;padding:.8rem;font-size:.875rem}.stats strong{display:block;font-size:1.9rem;color:var(--accent)}.plan{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-bottom:1.1rem}.plan h3{grid-column:1/-1}.plan p{font-size:.875rem}.history-card summary{min-height:32px}.history-card p{font-size:.875rem;padding:.35rem 0}.history-card button{margin-top:.4rem}.empty,#status{margin:.75rem 0 1.5rem}.notice{position:fixed;bottom:5rem;left:50%;transform:translateX(-50%);z-index:2;background:var(--ink);color:#fff;padding:.65rem 1rem;border-radius:10px;width:max-content;max-width:90%;box-shadow:0 3px 12px #0003} [hidden]{display:none!important}
+
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,8px);margin:1rem 0}
+.calendar-day{display:grid;justify-items:center;align-content:center;gap:.2rem;min-height:76px;padding:.25rem .1rem;background:var(--white);border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:.8125rem}
+.calendar-day strong{color:var(--ink);font-size:1.1rem}.calendar-day.trained{background:var(--accent);border-color:#789a39;color:var(--ink)}
+.calendar-day[aria-current=date]{box-shadow:inset 0 0 0 1px var(--ink)}.day-workouts{font-size:.75rem;font-weight:750;text-align:center}
+
+.weight-picker{text-align:center}
+.weight-picker button{width:100%;padding:.2rem;touch-action:manipulation}
+.weight-picker [data-weight="increase"],.weight-picker [data-weight="decrease"]{font-size:1.25rem;background:var(--paper)}
+.weight-picker button:disabled{opacity:.52;cursor:default}
+.weight-value{display:grid;place-content:center;gap:.05rem;min-height:56px}
+.weight-value strong{font-size:1rem;font-variant-numeric:tabular-nums}
+.weight-value small{color:var(--muted);font-size:.75rem}
+.weight-value[aria-pressed=true]{background:var(--accent);border-color:#789a39}
+
+.exercise{padding:0}.exercise>summary{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem .85rem;min-height:44px;list-style:none}.exercise>summary::-webkit-details-marker{display:none}.exercise-body{padding:0 .85rem .85rem}.exercise-actions{display:flex;justify-content:flex-end;margin-top:.55rem}
+.exercise-save{padding:.55rem 1rem;font-size:.9375rem}
+
+.exercise-muscles{display:block;margin-top:.15rem;color:var(--muted);font-size:.875rem;font-weight:400}
+.exercise-icon{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:8px;background:var(--paper);font-size:1.25rem}
+.exercise-icon::before{content:"+"}.exercise[open] .exercise-icon::before{content:"−"}
+.last-weight{color:var(--muted);font-size:.8125rem}
+
+
+
+.delete-action{color:#8b312a}
+
+#delete-dialog{position:fixed;inset:0;width:min(100% - 2rem,400px);padding:1.2rem;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--white);box-shadow:0 12px 36px #152c2433;z-index:4}
+#delete-dialog::backdrop{background:#152c2473}
+#delete-message{margin:.5rem 0 1rem;color:var(--muted)}
+.dialog-actions{display:flex;justify-content:flex-end;gap:.5rem}
+#confirm-delete{background:#8b312a;color:white;border-color:#8b312a}
+
+
+.weight-picker .weight-value:disabled{opacity:1}
+
+.exercise-max{font-weight:400}
+
+#home-title{margin-bottom:.9rem}
+.workouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin-bottom:1.5rem}
+.workouts button{
+  display:grid;grid-template-rows:auto auto 1fr;justify-items:start;gap:.35rem;min-height:182px;
+  padding:1.15rem;text-align:left;background:#f9fcf4;border-color:#becbb8;
+  border-top:3px solid #618354;border-radius:6px;box-shadow:0 3px 6px #152c240d;
+}
+.workouts strong{font-size:1.4rem;line-height:1.15;letter-spacing:-.04em}
+.workouts small{font-size:.875rem;color:var(--muted)}
+.workouts button>span{
+  align-self:end;margin-top:.65rem;padding:.5rem .85rem;border:1px solid #789a39;border-radius:4px;
+  background:var(--accent);color:var(--ink);font-size:.9375rem;font-weight:750;
+}
+.workouts button:focus-visible,.workouts button:active{background:#ddf2bc;border-color:#618354}
+@media(hover:hover){.workouts button:hover{background:#ddf2bc;border-color:#618354}}
+@media(max-width:540px){
+  .workouts{grid-template-columns:1fr;gap:.65rem}
+  .workouts button{min-height:152px;border-top-width:1px;border-left:3px solid #618354}
+  .workouts button>span{justify-self:end}
+}
+
+button.calendar-day{width:100%;font-weight:400}
+.calendar-day[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--white)}
+.calendar-day[aria-pressed=true] strong{color:var(--accent)}
+.history-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
