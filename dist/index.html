@@ -7,12 +7,18 @@
 <title>Rep Journal — Workout Log</title>
 <meta name="description" content="Track your machine workouts, one set at a time.">
 <link rel="stylesheet" href="style.css">
-<script defer src="app.js"></script>
+<script type="module" src="auth.js"></script>
 </head>
 <body>
-<header class="masthead"><div class="shell mast-inner"><a href="#home" class="brand" id="brand-home"><span aria-hidden="true">▥</span> REP JOURNAL</a></div></header>
+<header class="masthead"><div class="shell mast-inner"><a href="#home" class="brand" id="brand-home"><span aria-hidden="true">▥</span> REP JOURNAL</a><button type="button" id="sign-out" class="sign-out" hidden>Sign out</button></div></header>
 <main class="shell">
 <section class="hero"><h1>Rep Journal<span>.</span></h1></section>
+<section id="sign-in-panel" class="sign-in-panel" aria-labelledby="sign-in-title">
+<h2 id="sign-in-title">Sign in to your journal</h2>
+<button type="button" id="sign-in" class="primary" disabled>Continue with Google</button>
+<p id="auth-status" role="status">Checking sign-in…</p>
+</section>
+<div id="journal" hidden>
 <nav aria-label="Journal views" class="navigation"><button type="button" data-view="home" aria-pressed="true">Home</button><button type="button" data-view="weekly" aria-pressed="false">Weekly breakdown</button></nav>
 <section id="home" aria-labelledby="home-title">
 <h2 id="home-title" tabindex="-1">Choose a workout</h2>
@@ -40,6 +46,7 @@
 <div class="dialog-actions"><button type="button" id="cancel-delete" autofocus>Cancel</button><button type="button" id="confirm-delete">Delete</button></div>
 </dialog>
 <p role="status" id="status"></p>
+</div>
 </main>
 </body>
 </html>
