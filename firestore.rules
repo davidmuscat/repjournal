@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// journals/{uid}/workouts/{letter}{date} contains a revision and a session.
+// A session has a workout letter, ISO date, exercise sets and optional epoch
+// millisecond times. A null session records deletion so imports cannot restore it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && hashing.sha256(request.auth.token.email.lower()).toHexString()
+          == '7C1CE52D2602E6C15A996BE13944EE8DA1ABB753EC13E61D444AA15C97E28F42';
+    }
+
+    function isValidTime(value) {
+      return value is int && value > 0 && value <= 9007199254740991;
+    }
+
+    function isValidSet(value) {
+      return value == null || (
+        value is map && value.keys().hasAll(['kg', 'reps'])
+        && value.keys().hasOnly(['kg', 'reps'])
+        && value.kg is number && value.kg >= 0 && value.kg <= 9007199254740991
+        && value.reps is int && value.reps >= 1 && value.reps <= 9007199254740991
+      );
+    }
+
+    function isValidExercise(sets, exercise) {
+      return !(exercise in sets) || (
+        sets[exercise] is list && sets[exercise].size() == 3
+        && isValidSet(sets[exercise][0])
+        && isValidSet(sets[exercise][1])
+        && isValidSet(sets[exercise][2])
+      );
+    }
+
+    function isValidSets(sets) {
+      return sets is map
+        && sets.keys().hasOnly([
+          'chest', 'row', 'shoulder', 'pec', 'hamstring', 'cable', 'pushdown',
+          'hip', 'lat', 'reverse', 'lateral', 'biceps', 'rope'
+        ])
+        && isValidExercise(sets, 'chest')
+        && isValidExercise(sets, 'row')
+        && isValidExercise(sets, 'shoulder')
+        && isValidExercise(sets, 'pec')
+        && isValidExercise(sets, 'hamstring')
+        && isValidExercise(sets, 'cable')
+        && isValidExercise(sets, 'pushdown')
+        && isValidExercise(sets, 'hip')
+        && isValidExercise(sets, 'lat')
+        && isValidExercise(sets, 'reverse')
+        && isValidExercise(sets, 'lateral')
+        && isValidExercise(sets, 'biceps')
+        && isValidExercise(sets, 'rope');
+    }
+
+    function isValidSession(session, key) {
+      return session is map
+        && session.keys().hasAll(['letter', 'date', 'sets'])
+        && session.keys().hasOnly(['letter', 'date', 'sets', 'startedAt', 'savedAt', 'finishedAt'])
+        && session.letter in ['A', 'B', 'C']
+        && session.date is string
+        && session.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && key == session.letter + session.date
+        && isValidSets(session.sets)
+        && (!('startedAt' in session) || isValidTime(session.startedAt))
+        && (!('savedAt' in session) || isValidTime(session.savedAt))
+        && (!('finishedAt' in session) || isValidTime(session.finishedAt));
+    }
+
+    function isValidWorkout(record, key) {
+      return record.keys().hasAll(['revision', 'session'])
+        && record.keys().hasOnly(['revision', 'session'])
+        && record.revision is int && record.revision > 0
+        && (record.session == null || isValidSession(record.session, key));
+    }
+
+    function isValidTransition(oldSession, newSession) {
+      return oldSession == null || newSession == null || (
+        oldSession.get('startedAt', null) != null
+        && oldSession.get('finishedAt', null) == null
+        && newSession.get('startedAt', null) == oldSession.startedAt
+      );
+    }
+
+    match /journals/{uid}/workouts/{key} {
+      allow get, list: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isValidWorkout(request.resource.data, key)
+        && request.resource.data.revision == 1
+        && request.resource.data.session != null;
+      allow update: if isOwner(uid)
+        && isValidWorkout(request.resource.data, key)
+        && request.resource.data.revision == resource.data.revision + 1
+        && isValidTransition(resource.data.session, request.resource.data.session);
+    }
+  }
+}

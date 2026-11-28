@@ -19,6 +19,8 @@
 <p id="auth-status" role="status">Checking sign-in…</p>
 </section>
 <div id="journal" hidden>
+<p id="sync-status" class="hint" role="status"></p>
+<div id="journal-controls">
 <nav aria-label="Journal views" class="navigation"><button type="button" data-view="home" aria-pressed="true">Home</button><button type="button" data-view="weekly" aria-pressed="false">Weekly breakdown</button></nav>
 <section id="home" aria-labelledby="home-title">
 <h2 id="home-title" tabindex="-1">Choose a workout</h2>
@@ -45,6 +47,7 @@
 <p id="delete-message"></p>
 <div class="dialog-actions"><button type="button" id="cancel-delete" autofocus>Cancel</button><button type="button" id="confirm-delete">Delete</button></div>
 </dialog>
+</div>
 <p role="status" id="status"></p>
 </div>
 </main>

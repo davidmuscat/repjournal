@@ -4,7 +4,8 @@ const signOutButton = document.getElementById('sign-out');
 const panel = document.getElementById('sign-in-panel');
 const journal = document.getElementById('journal');
 const status = document.getElementById('auth-status');
-let journalStarted = false;
+let journalStartup;
+let stopJournal;
 
 async function isOwner(user) {
   if (!user.emailVerified || !user.email) return false;
@@ -26,7 +27,8 @@ async function setupAuth() {
   const config = await response.json();
   if (config.projectId !== 'rep-journal') throw new Error('Unexpected Firebase project.');
 
-  const auth = getAuth(initializeApp(config));
+  const app = initializeApp(config);
+  const auth = getAuth(app);
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -36,7 +38,8 @@ async function setupAuth() {
       signOutButton.hidden = true;
       const dialog = document.getElementById('delete-dialog');
       if (dialog.open) dialog.close();
-      if (journalStarted) {
+      if (journalStartup) {
+        stopJournal?.();
         window.location.reload();
         return;
       }
@@ -57,9 +60,25 @@ async function setupAuth() {
       return;
     }
 
-    journalStarted = true;
-    await import('./app.js');
-    if (auth.currentUser !== user) return;
+    signOutButton.hidden = false;
+    signInButton.disabled = true;
+    if (!journalStartup) {
+      status.textContent = 'Loading workouts…';
+      journalStartup = import('./app.js').then(({ startJournal }) => startJournal(app, user.uid));
+    }
+    try {
+      stopJournal = await journalStartup;
+    } catch {
+      journalStartup = undefined;
+      if (auth.currentUser === user) {
+        status.textContent = 'Could not load workouts from Firebase. Check your connection and reload to try again.';
+      }
+      return;
+    }
+    if (auth.currentUser !== user) {
+      stopJournal();
+      return;
+    }
     panel.hidden = true;
     journal.hidden = false;
     signOutButton.hidden = false;

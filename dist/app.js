@@ -1,5 +1,7 @@
 'use strict';
 
+import { connectWorkoutStore } from './workout-store.js';
+
 const exercises = {
   chest: ['Chest press', 'Chest · front shoulders · triceps', 40, [35, 40, 40]],
   row: ['Seated row', 'Upper back · lats · biceps', 35, [35, 35, 35]],
@@ -23,7 +25,6 @@ const workouts = {
 const byId = id => document.getElementById(id);
 const repsPerSet = 7;
 const weightStep = 2.5;
-const storageKey = 'rep-journal-v1';
 const sessionDate = byId('session-date');
 const dateText = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', timeZone:'UTC'});
 const weekday = new Intl.DateTimeFormat(undefined, {weekday:'short', timeZone:'UTC'});
@@ -55,21 +56,49 @@ function notify(message) {
     status.className = '';
   }, 4200);
 }
-try {
-  const saved = localStorage.getItem(storageKey);
-  if (saved) data = JSON.parse(saved);
-} catch {
-  notify('Browser storage is unavailable or could not be read.');
-}
-function persist(next) {
+let store;
+let savingWorkout = false;
+
+async function persist(key, session) {
+  if (savingWorkout) return false;
+  savingWorkout = true;
+  byId('journal-controls').inert = true;
+  byId('sync-status').textContent = 'Saving workout…';
   try {
-    localStorage.setItem(storageKey, JSON.stringify(next));
-    data = next;
-    return true;
+    const saved = await store.save(key, session);
+    if (!saved) {
+      notify('This workout changed on another device. Review it and try again.');
+      refreshVisibleJournal(new Set([key]));
+    }
+    return saved;
   } catch {
-    notify('Could not save. Check that browser storage is available.');
+    notify('Could not save. Check your connection and try again.');
     return false;
+  } finally {
+    savingWorkout = false;
+    byId('journal-controls').inert = false;
+    if (byId('sync-status').textContent === 'Saving workout…') byId('sync-status').textContent = '';
   }
+}
+
+function refreshVisibleJournal(changed) {
+  if (!byId('home').hidden) renderHome();
+  if (!byId('weekly').hidden) renderWeek();
+  if (!byId('workout').hidden && changed.has(activeKey)) {
+    if (isInProgress(data.sessions[activeKey])) renderWorkout();
+    else show('home');
+  }
+}
+
+export async function startJournal(app, uid) {
+  store = await connectWorkoutStore(app, uid, (sessions, changed) => {
+    data = {sessions};
+    if (!savingWorkout) refreshVisibleJournal(changed);
+  }, message => {
+    if (message || !savingWorkout) byId('sync-status').textContent = message;
+  });
+  show('home');
+  return store.stop;
 }
 
 const isInProgress = session => Boolean(session?.startedAt && !session.finishedAt);
@@ -184,7 +213,7 @@ function renderHome() {
     return `<button type="button" data-workout="${letter}" data-date="${date}"><strong>Workout ${letter}</strong><small>${description}</small><span>${action}</span></button>`;
   }).join('');
 }
-byId('choices').addEventListener('click', event => {
+byId('choices').addEventListener('click', async event => {
   const button = event.target.closest('[data-workout]');
   if (!button) return;
   const {workout, date} = button.dataset;
@@ -199,7 +228,7 @@ byId('choices').addEventListener('click', event => {
   }
   if (!data.sessions[key]) {
     const session = {letter: workout, date: workoutDay, sets: {}, startedAt: Date.now()};
-    if (!persist({...data, sessions: {...data.sessions, [key]: session}})) return;
+    if (!await persist(key, session)) return;
     notify('Workout ' + workout + ' started.');
   }
   openWorkout(workout, workoutDay);
@@ -216,7 +245,7 @@ function readExercise(id, session) {
     return {kg, reps: stored?.kg === kg ? stored.reps : repsPerSet};
   });
 }
-function saveExercise(id) {
+async function saveExercise(id) {
   const session = data.sessions[activeKey];
   if (!isInProgress(session)) return;
   const entries = readExercise(id, session);
@@ -227,7 +256,7 @@ function saveExercise(id) {
     notify('Pick a weight for at least one set.');
     return;
   }
-  if (persist({...data, sessions: {...data.sessions, [activeKey]: {...session, sets, savedAt: Date.now()}}})) {
+  if (await persist(activeKey, {...session, sets, savedAt: Date.now()})) {
     const draft = drafts.get(activeKey);
     for (let index = 0; index < 3; index++) draft?.delete(`${id}-${index}-kg`);
     if (draft?.size === 0) drafts.delete(activeKey);
@@ -237,7 +266,7 @@ function saveExercise(id) {
   }
 }
 
-byId('log').addEventListener('submit', event => {
+byId('log').addEventListener('submit', async event => {
   event.preventDefault();
   const session = data.sessions[activeKey];
   if (!isInProgress(session)) return;
@@ -246,17 +275,15 @@ byId('log').addEventListener('submit', event => {
     const entries = readExercise(id, session);
     if (entries.some(Boolean)) sets[id] = entries;
   }
-  const sessions = {...data.sessions};
+  let finished = null;
   if (Object.keys(sets).length) {
     const now = Date.now();
-    sessions[activeKey] = {...session, sets, savedAt: now, finishedAt: now};
-  } else if (!Object.keys(session.sets).length) {
-    delete sessions[activeKey];
-  } else {
+    finished = {...session, sets, savedAt: now, finishedAt: now};
+  } else if (Object.keys(session.sets).length) {
     notify('Pick a weight for at least one set, or delete the workout from weekly history.');
     return;
   }
-  if (persist({...data, sessions})) {
+  if (await persist(activeKey, finished)) {
     drafts.delete(activeKey);
     week = monday(session.date);
     selectedDay = '';
@@ -306,6 +333,7 @@ function show(view, openKey) {
 }
 byId('brand-home').addEventListener('click', event => {
   event.preventDefault();
+  if (savingWorkout) return;
   show('home');
   byId('home-title').focus();
 });
@@ -363,11 +391,9 @@ byId('confirm-delete').addEventListener('click', () => {
   action?.();
 });
 
-function deleteWorkout(key) {
+async function deleteWorkout(key) {
   if (!data.sessions[key]) return false;
-  const sessions = {...data.sessions};
-  delete sessions[key];
-  if (!persist({...data, sessions})) return false;
+  if (!await persist(key, null)) return false;
   drafts.delete(key);
   renderWorkout();
   notify('Workout deleted.');
@@ -375,8 +401,8 @@ function deleteWorkout(key) {
 }
 byId('delete-workout').addEventListener('click', () => {
   const key = activeKey;
-  askToDelete('Delete workout?', 'This removes the workout and all its saved sets.', () => {
-    if (deleteWorkout(key)) {
+  askToDelete('Delete workout?', 'This removes the workout and all its saved sets.', async () => {
+    if (await deleteWorkout(key)) {
       show('home');
       byId('home-title').focus();
     }
@@ -393,8 +419,8 @@ byId('history').addEventListener('click', event => {
     show('workout');
     byId('workout-name').focus();
   } else if (remove) {
-    askToDelete('Delete workout?', 'This removes the workout and all its saved sets.', () => {
-      if (deleteWorkout(remove)) {
+    askToDelete('Delete workout?', 'This removes the workout and all its saved sets.', async () => {
+      if (await deleteWorkout(remove)) {
         renderWeek();
         byId('week-label').focus();
       }
@@ -417,4 +443,3 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('focus', refreshToday);
 setInterval(refreshToday, 30000);
-show('home');
