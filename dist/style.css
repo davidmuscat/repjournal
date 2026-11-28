@@ -88,3 +88,7 @@ button.calendar-day{width:100%;font-weight:400}
   color: var(--ink);
   min-height: 40px;
 }
+
+#sync-status:empty {
+  display: none;
+}
