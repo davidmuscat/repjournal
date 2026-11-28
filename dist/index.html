@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#152c24">
+<title>Rep Journal — Workout Log</title>
+<meta name="description" content="Track your machine workouts, one set at a time.">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="shell mast-inner"><a href="#home" class="brand" id="brand-home"><span aria-hidden="true">▥</span> REP JOURNAL</a></div></header>
+<main class="shell">
+<section class="hero"><h1>Rep Journal<span>.</span></h1></section>
+<nav aria-label="Journal views" class="navigation"><button type="button" data-view="home" aria-pressed="true">Home</button><button type="button" data-view="weekly" aria-pressed="false">Weekly breakdown</button></nav>
+<section id="home" aria-labelledby="home-title">
+<h2 id="home-title" tabindex="-1">Choose a workout</h2>
+<div class="workouts" id="choices"></div>
+</section>
+<section id="workout" hidden>
+<form id="log">
+<div class="form-head"><div><h2 id="workout-name" tabindex="-1"></h2></div><div class="workout-date"><span>Date</span><time id="session-date"></time></div></div>
+<div id="workout-entry" hidden>
+<div id="exercises"></div>
+<div class="actions"><button type="button" id="delete-workout" class="delete-action">Delete workout</button><button class="primary" id="save">Finish workout</button></div>
+</div>
+</form>
+</section>
+<section id="weekly" hidden>
+<div class="week-head"><div><div class="eyebrow">MONDAY–SUNDAY</div><h2 id="week-label" tabindex="-1"></h2></div><div class="week-nav"><button id="prev" aria-label="Previous week">‹</button><button id="next" aria-label="Next week">›</button></div></div>
+<div class="stats"><div><strong id="session-count"></strong>Sessions logged</div><div><strong id="set-count"></strong>Sets logged</div></div>
+<div id="week-calendar" class="calendar" aria-label="Workout calendar"></div>
+<div class="plan"><h3>Weekly plan</h3><p><strong>2 sessions · 45 sets</strong><br>Mon A · Thu B</p><p><strong>3 sessions · 69 sets</strong><br>Mon A · Wed B · Fri C</p></div>
+<div class="history-heading"><h3 id="history-title">Session history</h3><button id="all-week" type="button" hidden>All week</button></div><div id="history" aria-labelledby="history-title"></div>
+</section>
+<dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-message">
+<h2 id="delete-title"></h2>
+<p id="delete-message"></p>
+<div class="dialog-actions"><button type="button" id="cancel-delete" autofocus>Cancel</button><button type="button" id="confirm-delete">Delete</button></div>
+</dialog>
+<p role="status" id="status"></p>
+</main>
+</body>
+</html>
