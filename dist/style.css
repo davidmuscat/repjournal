@@ -63,3 +63,28 @@ button.calendar-day{width:100%;font-weight:400}
 .calendar-day[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--white)}
 .calendar-day[aria-pressed=true] strong{color:var(--accent)}
 .history-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+
+.sign-in-panel {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 1.25rem;
+}
+.sign-in-panel p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.sign-in-panel p:empty {
+  display: none;
+}
+.sign-in-panel button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.sign-out {
+  color: var(--ink);
+  min-height: 40px;
+}
