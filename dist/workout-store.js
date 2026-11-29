@@ -66,16 +66,19 @@ export async function connectWorkoutStore(app, uid, onChange, onStatus) {
     async save(key, session) {
       const expectedRevision = records.get(key)?.revision ?? 0;
       const ref = doc(workouts, key);
-      const record = await runTransaction(db, async transaction => {
+      const result = await runTransaction(db, async transaction => {
         const snapshot = await transaction.get(ref);
         const revision = snapshot.data()?.revision ?? 0;
-        if (revision !== expectedRevision) return null;
+        if (revision !== expectedRevision) return {conflict: snapshot};
         const next = {revision: revision + 1, session};
         transaction.set(ref, next);
-        return next;
+        return {record: next};
       });
-      if (!record) return false;
-      apply([{id: key, data: () => record}]);
+      if (result.conflict) {
+        if (result.conflict.exists()) apply([result.conflict]);
+        return false;
+      }
+      apply([{id: key, data: () => result.record}]);
       return true;
     }
   };

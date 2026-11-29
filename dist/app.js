@@ -15,12 +15,13 @@ const exercises = {
   reverse: ['Reverse pec deck', 'Rear shoulders · upper back'],
   lateral: ['Lateral raise', 'Side shoulders'],
   biceps: ['Biceps machine', 'Biceps', 10, [10, 10, 10]],
-  rope: ['Triceps rope pushdown', 'Triceps', 15, [12.5, 15, 15]]
+  rope: ['Triceps rope pushdown', 'Triceps', 15, [12.5, 15, 15]],
+  calf: ['Standing calf raise', 'Calves', 20]
 };
 const workouts = {
-  A: ['chest', 'row', 'shoulder', 'pec', 'hamstring', 'cable', 'pushdown', 'hip'],
-  B: ['lat', 'chest', 'reverse', 'lateral', 'hip', 'biceps', 'rope'],
-  C: ['chest', 'row', 'shoulder', 'hamstring', 'lat', 'hip', 'biceps', 'rope']
+  A: ['chest', 'row', 'shoulder', 'pec', 'hamstring', 'cable', 'pushdown', 'hip', 'calf'],
+  B: ['lat', 'chest', 'reverse', 'lateral', 'hip', 'biceps', 'rope', 'calf'],
+  C: ['chest', 'row', 'shoulder', 'hamstring', 'lat', 'hip', 'biceps', 'rope', 'calf']
 };
 const byId = id => document.getElementById(id);
 const repsPerSet = 7;
@@ -46,6 +47,18 @@ let week = monday(today);
 let selectedDay = '';
 let noticeTimer;
 const drafts = new Map();
+let draftStorageKey;
+let saveError = '';
+
+function storeDrafts() {
+  try {
+    localStorage.setItem(draftStorageKey, JSON.stringify(
+      [...drafts].map(([key, fields]) => [key, [...fields]])
+    ));
+  } catch {
+    // The current page still retains drafts if browser storage is unavailable.
+  }
+}
 function notify(message) {
   const status = byId('status');
   status.textContent = message;
@@ -63,6 +76,7 @@ async function persist(key, session) {
   if (savingWorkout) return false;
   savingWorkout = true;
   byId('journal-controls').inert = true;
+  saveError = '';
   byId('sync-status').textContent = 'Saving workout…';
   try {
     const saved = await store.save(key, session);
@@ -71,8 +85,15 @@ async function persist(key, session) {
       refreshVisibleJournal(new Set([key]));
     }
     return saved;
-  } catch {
-    notify('Could not save. Check your connection and try again.');
+  } catch (error) {
+    const messages = {
+      'permission-denied': 'Firestore declined the save. Check that you’re signed in to the journal’s Google account.',
+      'unauthenticated': 'Your sign-in expired. Sign in again and retry the save.',
+      'unavailable': 'Firestore is temporarily unreachable. Reconnect and retry the save.',
+      'deadline-exceeded': 'The save timed out. Check your connection and try again.'
+    };
+    saveError = messages[error?.code] ?? 'Could not save the workout. Try again.';
+    byId('sync-status').textContent = saveError;
     return false;
   } finally {
     savingWorkout = false;
@@ -91,11 +112,23 @@ function refreshVisibleJournal(changed) {
 }
 
 export async function startJournal(app, uid) {
+  draftStorageKey = `rep-journal-drafts-v1:${uid}`;
+  try {
+    const savedDrafts = JSON.parse(localStorage.getItem(draftStorageKey)) ?? [];
+    for (const [key, fields] of savedDrafts) {
+      if (!Array.isArray(fields)) continue;
+      const weights = fields.filter(([name, value]) => typeof name === 'string'
+        && typeof value === 'string' && (value === '' || /^\d+(?:\.\d+)?$/.test(value)));
+      if (weights.length) drafts.set(key, new Map(weights));
+    }
+  } catch {
+    // A missing or unreadable backup does not prevent opening the journal.
+  }
   store = await connectWorkoutStore(app, uid, (sessions, changed) => {
     data = {sessions};
     if (!savingWorkout) refreshVisibleJournal(changed);
   }, message => {
-    if (message || !savingWorkout) byId('sync-status').textContent = message;
+    if (message || !savingWorkout) byId('sync-status').textContent = saveError || message;
   });
   show('home');
   return store.stop;
@@ -194,6 +227,7 @@ byId('exercises').addEventListener('click', event => {
   renderWeight(picker);
   if (!drafts.has(activeKey)) drafts.set(activeKey, new Map());
   drafts.get(activeKey).set(field.name, field.value);
+  storeDrafts();
 });
 function openWorkout(letter, date) {
   selected = letter;
@@ -242,7 +276,8 @@ function readExercise(id, session) {
     if (weight === '') return null;
     const kg = Number(weight);
     const stored = session.sets[id]?.[index];
-    return {kg, reps: stored?.kg === kg ? stored.reps : repsPerSet};
+    const defaultReps = id === 'calf' ? 10 : repsPerSet;
+    return {kg, reps: stored?.kg === kg ? stored.reps : defaultReps};
   });
 }
 async function saveExercise(id) {
@@ -260,6 +295,7 @@ async function saveExercise(id) {
     const draft = drafts.get(activeKey);
     for (let index = 0; index < 3; index++) draft?.delete(`${id}-${index}-kg`);
     if (draft?.size === 0) drafts.delete(activeKey);
+    storeDrafts();
     renderWorkout();
     byId('exercises').querySelector(`[data-save-exercise="${id}"]`).focus();
     notify(exercises[id][0] + ' saved.');
@@ -285,6 +321,7 @@ byId('log').addEventListener('submit', async event => {
   }
   if (await persist(activeKey, finished)) {
     drafts.delete(activeKey);
+    storeDrafts();
     week = monday(session.date);
     selectedDay = '';
     renderWorkout();
@@ -395,6 +432,7 @@ async function deleteWorkout(key) {
   if (!data.sessions[key]) return false;
   if (!await persist(key, null)) return false;
   drafts.delete(key);
+  storeDrafts();
   renderWorkout();
   notify('Workout deleted.');
   return true;
