@@ -24,7 +24,7 @@ const workouts = {
   C: ['chest', 'row', 'shoulder', 'hamstring', 'lat', 'hip', 'biceps', 'rope', 'calf']
 };
 const byId = id => document.getElementById(id);
-const repsPerSet = 7;
+const defaultReps = id => id === 'calf' ? 10 : 7;
 const weightStep = 2.5;
 const sessionDate = byId('session-date');
 const dateText = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric', timeZone:'UTC'});
@@ -59,16 +59,22 @@ function storeDrafts() {
     // The current page still retains drafts if browser storage is unavailable.
   }
 }
-function notify(message) {
+function notify(message, isError = false) {
   const status = byId('status');
   status.textContent = message;
-  status.className = 'notice';
+  status.className = isError ? 'notice error-message' : 'notice';
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => {
     status.textContent = '';
     status.className = '';
   }, 4200);
 }
+function setSyncStatus(message, isError = false) {
+  const status = byId('sync-status');
+  status.textContent = message;
+  status.classList.toggle('error-message', isError);
+}
+
 let store;
 let savingWorkout = false;
 
@@ -77,11 +83,11 @@ async function persist(key, session) {
   savingWorkout = true;
   byId('journal-controls').inert = true;
   saveError = '';
-  byId('sync-status').textContent = 'Saving workout…';
+  setSyncStatus('Saving workout…');
   try {
     const saved = await store.save(key, session);
     if (!saved) {
-      notify('This workout changed on another device. Review it and try again.');
+      notify('This workout changed on another device. Review it and try again.', true);
       refreshVisibleJournal(new Set([key]));
     }
     return saved;
@@ -93,12 +99,12 @@ async function persist(key, session) {
       'deadline-exceeded': 'The save timed out. Check your connection and try again.'
     };
     saveError = messages[error?.code] ?? 'Could not save the workout. Try again.';
-    byId('sync-status').textContent = saveError;
+    setSyncStatus(saveError, true);
     return false;
   } finally {
     savingWorkout = false;
     byId('journal-controls').inert = false;
-    if (byId('sync-status').textContent === 'Saving workout…') byId('sync-status').textContent = '';
+    if (byId('sync-status').textContent === 'Saving workout…') setSyncStatus('');
   }
 }
 
@@ -128,7 +134,7 @@ export async function startJournal(app, uid) {
     data = {sessions};
     if (!savingWorkout) refreshVisibleJournal(changed);
   }, message => {
-    if (message || !savingWorkout) byId('sync-status').textContent = saveError || message;
+    if (message || !savingWorkout) setSyncStatus(saveError || message, Boolean(saveError || message));
   });
   show('home');
   return store.stop;
@@ -182,8 +188,11 @@ function renderWorkout() {
         <button type="button" data-weight="decrease" aria-label="Decrease ${name} set ${index + 1} weight by ${weightStep} kg">−</button>
       </div>`;
     }).join('');
-    return `<details class="exercise" data-exercise="${id}"${openExercises.has(id) ? ' open' : ''}>
-      <summary><span><strong>${name}</strong><span class="exercise-muscles">${muscles}${maximumNote ? ` <span class="exercise-max">· ${maximumNote}</span>` : ''}</span></span><span class="exercise-icon" aria-hidden="true"></span></summary>
+    const savedSets = existing?.sets[id]?.filter(Boolean) ?? [];
+    const reps = [...new Set(savedSets.map(set => set.reps))];
+    const repsLabel = (reps.length ? reps.join(' / ') : defaultReps(id)) + ' reps';
+    return `<details class="exercise${savedSets.length ? ' exercise-saved' : ''}" data-exercise="${id}"${openExercises.has(id) ? ' open' : ''}>
+      <summary><span><strong>${name}</strong><span class="exercise-muscles">${muscles}${maximumNote ? ` <span class="exercise-max">· ${maximumNote}</span>` : ''} <span class="exercise-reps">· ${repsLabel}</span></span></span><span class="exercise-icon" aria-hidden="true"></span></summary>
       <div class="exercise-body">
         <div class="sets">${setFields}</div>
         <div class="exercise-actions"><button type="button" class="exercise-save" data-save-exercise="${id}" aria-label="Save ${name}">Save</button></div>
@@ -276,8 +285,7 @@ function readExercise(id, session) {
     if (weight === '') return null;
     const kg = Number(weight);
     const stored = session.sets[id]?.[index];
-    const defaultReps = id === 'calf' ? 10 : repsPerSet;
-    return {kg, reps: stored?.kg === kg ? stored.reps : defaultReps};
+    return {kg, reps: stored?.kg === kg ? stored.reps : defaultReps(id)};
   });
 }
 async function saveExercise(id) {
@@ -288,7 +296,7 @@ async function saveExercise(id) {
   if (entries.some(Boolean)) sets[id] = entries;
   else if (sets[id]) delete sets[id];
   else {
-    notify('Pick a weight for at least one set.');
+    notify('Pick a weight for at least one set.', true);
     return;
   }
   if (await persist(activeKey, {...session, sets, savedAt: Date.now()})) {
@@ -316,7 +324,7 @@ byId('log').addEventListener('submit', async event => {
     const now = Date.now();
     finished = {...session, sets, savedAt: now, finishedAt: now};
   } else if (Object.keys(session.sets).length) {
-    notify('Pick a weight for at least one set, or delete the workout from weekly history.');
+    notify('Pick a weight for at least one set, or delete the workout from weekly history.', true);
     return;
   }
   if (await persist(activeKey, finished)) {
