@@ -92,3 +92,22 @@ button.calendar-day{width:100%;font-weight:400}
 #sync-status:empty {
   display: none;
 }
+
+.exercise-saved > summary {
+  background: #d8efc0;
+  border-radius: 12px;
+}
+.exercise-saved[open] > summary {
+  border-radius: 12px 12px 0 0;
+}
+.exercise-reps {
+  font-weight: 650;
+}
+.error-message {
+  background: #a4262c;
+  color: #fff;
+}
+#sync-status.error-message {
+  padding: .7rem .85rem;
+  border-radius: 10px;
+}
