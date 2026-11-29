@@ -40,7 +40,7 @@ service cloud.firestore {
       return sets is map
         && sets.keys().hasOnly([
           'chest', 'row', 'shoulder', 'pec', 'hamstring', 'cable', 'pushdown',
-          'hip', 'lat', 'reverse', 'lateral', 'biceps', 'rope'
+          'hip', 'lat', 'reverse', 'lateral', 'biceps', 'rope', 'calf'
         ])
         && isValidExercise(sets, 'chest')
         && isValidExercise(sets, 'row')
@@ -54,7 +54,8 @@ service cloud.firestore {
         && isValidExercise(sets, 'reverse')
         && isValidExercise(sets, 'lateral')
         && isValidExercise(sets, 'biceps')
-        && isValidExercise(sets, 'rope');
+        && isValidExercise(sets, 'rope')
+        && isValidExercise(sets, 'calf');
     }
 
     function isValidSession(session, key) {
